@@ -14,14 +14,12 @@ const DETAIL_TTL_SEC = 300;
 const HISTORY_TTL_SEC = 1800;
 const SEARCH_TTL_SEC = 600;
 
-// Built-in 33 core assets: [symbol, label, kind, decimals, news_query, on_tape]
+// Built-in 31 core assets: [symbol, label, kind, decimals, news_query, on_tape]
 const SYMBOLS = [
-  // 1. Global Indices (5)
+  // 1. US Indices (3)
   ["^GSPC", "标普500", "index", 1, "美股", true],
   ["^IXIC", "纳斯达克", "index", 1, "纳斯达克", true],
-  ["^DJI", "道琼斯", "index", 0, "道琼斯", false],
-  ["^N225", "日经225", "index", 0, "日本", true],
-  ["^GDAXI", "德国DAX", "index", 0, "欧盟欧洲", false],
+  ["^DJI", "道琼斯", "index", 0, "道琼斯", true],
   // 2. AI & Global Tech Bellwethers (10)
   ["NVDA", "英伟达", "tech", 2, "英伟达", true],
   ["AAPL", "苹果", "tech", 2, "苹果", false],

@@ -602,18 +602,14 @@ def build_rule_calendar(events: list[dict], *, chinese_only: bool = False) -> li
     return out
 
 
-# Verified official global central bank & macro release schedule (federalreserve.gov, bls.gov, ecb.europa.eu, boj.or.jp)
+# Verified official US central bank & macro release schedule (federalreserve.gov, bls.gov)
 # Tuple: (iso_date, tag, title, impact, symbols, keywords)
 _OFFICIAL_MACRO_CALENDAR: list[tuple[str, str, str, str, list[str], list[str]]] = [
     ("2026-12-09", "宏观", "美联储 FOMC 12 月议息决议与点阵图", "决定美股、美债收益率与美元年末定价方向（美东 14:00）", ["^TNX", "^GSPC", "DX-Y.NYB", "GC=F"], ["美联储", "美债", "降息", "标普"]),
     ("2026-12-10", "宏观", "美国 11 月 CPI 通胀数据（BLS）", "检验通胀黏性与 2027 年利率路径（美东 08:30 / 北京 21:30）", ["^GSPC", "^IXIC", "^TNX", "GC=F"], ["通胀", "CPI", "美联储", "美股"]),
-    ("2026-12-17", "宏观", "欧洲央行 (ECB) 12 月利率决议", "欧元区货币政策与欧元汇率关键节点（CET 14:15）", ["^GDAXI", "EURUSD=X"], ["欧洲央行", "欧元", "欧洲"]),
-    ("2026-12-18", "宏观", "日本央行 (BOJ) 12 月货币政策决议", "全球套息交易、美元/日元与日经 225 核心催化", ["^N225", "JPY=X"], ["日本央行", "日元", "日经"]),
     ("2027-01-08", "宏观", "美国 12 月非农就业报告 (NFP)", "2027 开年首份重磅就业数据，牵动降息预期（美东 08:30）", ["^GSPC", "^TNX", "DX-Y.NYB"], ["非农", "就业", "美联储", "美股"]),
     ("2027-01-13", "宏观", "美国 12 月 CPI 通胀数据（BLS）", "检验 2026 年底通胀收官与核心物价走势", ["^GSPC", "^IXIC", "^TNX"], ["通胀", "CPI", "美联储"]),
-    ("2027-01-22", "宏观", "日本央行 (BOJ) 1 月议息与季度展望", "含季度经济与通胀展望报告，日元波动率窗口", ["^N225", "JPY=X"], ["日本央行", "日元", "日本"]),
     ("2027-01-27", "宏观", "美联储 FOMC 1 月议息决议", "2027 年首场美联储议息会议（美东 14:00）", ["^TNX", "^GSPC", "GC=F"], ["美联储", "美债", "降息"]),
-    ("2027-02-04", "宏观", "欧洲央行 (ECB) 2 月利率决议", "2027 年欧洲央行首场货币政策会议", ["^GDAXI", "EURUSD=X"], ["欧洲央行", "欧元"]),
     ("2027-02-05", "宏观", "美国 1 月非农就业报告 (NFP)", "检验年初美国劳动力市场冷暖（美东 08:30）", ["^GSPC", "^TNX"], ["非农", "就业", "美股"]),
     ("2027-02-11", "宏观", "美国 1 月 CPI 通胀数据（BLS）", "年初通胀口径更新与核心服务价格焦点", ["^GSPC", "^TNX", "GC=F"], ["通胀", "CPI", "美联储"]),
     ("2027-03-05", "宏观", "美国 2 月非农就业报告 (NFP)", "3 月 FOMC 议息前最关键就业指标", ["^GSPC", "^TNX"], ["非农", "就业", "美联储"]),
@@ -1639,12 +1635,10 @@ def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal
 
 # Tuple: (symbol, label, kind, decimals, news_query, on_tape)
 _MARKET_SYMBOLS: list[tuple[str, str, str, int, str, bool]] = [
-    # 1. Global Indices (5)
+    # 1. US Indices (3)
     ("^GSPC", "标普500", "index", 1, "美股", True),
     ("^IXIC", "纳斯达克", "index", 1, "纳斯达克", True),
-    ("^DJI", "道琼斯", "index", 0, "道琼斯", False),
-    ("^N225", "日经225", "index", 0, "日本", True),
-    ("^GDAXI", "德国DAX", "index", 0, "欧盟欧洲", False),
+    ("^DJI", "道琼斯", "index", 0, "道琼斯", True),
     # 2. AI & Global Tech Bellwethers (10)
     ("NVDA", "英伟达", "tech", 2, "英伟达", True),
     ("AAPL", "苹果", "tech", 2, "苹果", False),
@@ -2042,7 +2036,7 @@ def compute_risk_pulse_and_trends(
 
     # 2. Global Risk Temperature Score (0=Risk-On Optimistic, 50=Neutral, 100=Risk-Off Alert)
     score = 48.0
-    risk_syms = {"^GSPC", "^IXIC", "^N225", "BTC-USD"}
+    risk_syms = {"^GSPC", "^IXIC", "^DJI", "BTC-USD"}
     eq_pcts = [float(m.get("pct", 0.0)) for m in market_ticker if m.get("symbol") in risk_syms]
     if eq_pcts:
         avg_eq = sum(eq_pcts) / len(eq_pcts)

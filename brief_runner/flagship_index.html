@@ -5424,7 +5424,7 @@ function openDailyPoster() {
   const W = 1080, pad = 64, innerW = W - pad * 2;
   const dig = editionDigest();
   const top5 = (D.events || []).slice(0, 5);
-  const keySyms = ["^GSPC", "^IXIC", "^N225", "NVDA", "GC=F", "BTC-USD"];
+  const keySyms = ["^GSPC", "^IXIC", "^DJI", "NVDA", "GC=F", "BTC-USD"];
   const mktMap = Object.fromEntries((D.market_ticker || []).map(x => [x.symbol, x]));
   const keyMkt = keySyms.map(s => mktMap[s]).filter(Boolean);
 
