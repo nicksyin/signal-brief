@@ -265,7 +265,7 @@ def _translate_gemini_batch_zh_en(
     api_key: str,
     base_url: str,
     model: str,
-    timeout: int = 40,
+    timeout: int = 60,
 ) -> dict[str, str]:
     """Translate a batch of Chinese finance/tech items into natural FT/Bloomberg-style English JSON."""
     sys_prompt = (
@@ -281,18 +281,18 @@ def _translate_gemini_batch_zh_en(
         "4. Output zero Chinese characters. Return ONLY valid JSON: {\"items\": [{\"id\": \"0\", \"en\": \"...\"}]}."
     )
     payload = {"items": [{"id": iid, "zh": txt} for iid, txt in batch]}
-    req_body = json.dumps(
-        {
-            "model": model,
-            "temperature": 0.2,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": sys_prompt},
-                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
-            ],
-        },
-        ensure_ascii=False,
-    ).encode("utf-8")
+    req_obj: dict = {
+        "model": model,
+        "temperature": 0.2,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+        ],
+    }
+    if "flash-lite" not in model.lower():
+        req_obj["reasoning_effort"] = "low"
+    req_body = json.dumps(req_obj, ensure_ascii=False).encode("utf-8")
     url = f"{base_url.rstrip('/')}/chat/completions"
     headers = {
         "Authorization": f"Bearer {api_key}",

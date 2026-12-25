@@ -232,20 +232,21 @@ def _llm_chat_json(
     messages: list[dict],
     *,
     temperature: float = 0.25,
-    timeout: int = 40,
+    timeout: int = 60,
     stage: str = "chat",
     provider: str = "deepseek",
+    reasoning_effort: str | None = None,
 ) -> dict:
     """Call OpenAI-compatible chat/completions in JSON mode with gentle 429/503 retry."""
-    req_body = json.dumps(
-        {
-            "model": model,
-            "temperature": temperature,
-            "response_format": {"type": "json_object"},
-            "messages": messages,
-        },
-        ensure_ascii=False,
-    ).encode("utf-8")
+    payload_obj: dict = {
+        "model": model,
+        "temperature": temperature,
+        "response_format": {"type": "json_object"},
+        "messages": messages,
+    }
+    if reasoning_effort and provider == "gemini" and "flash-lite" not in model.lower():
+        payload_obj["reasoning_effort"] = reasoning_effort
+    req_body = json.dumps(payload_obj, ensure_ascii=False).encode("utf-8")
     url = f"{base_url.rstrip('/')}/chat/completions"
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -310,7 +311,7 @@ def _deepseek_translate_batch(
     api_key: str,
     base_url: str = "https://api.deepseek.com",
     model: str = "deepseek-chat",
-    timeout: int = 40,
+    timeout: int = 60,
     provider: str = "deepseek",
 ) -> dict[str, dict]:
     """Call OpenAI-compatible LLM in JSON mode for editorial-grade Chinese translation + impact + bullets."""
@@ -339,6 +340,7 @@ def _deepseek_translate_batch(
         timeout=timeout,
         stage="translate_batch",
         provider=provider,
+        reasoning_effort="low",
     )
     out: dict[str, dict] = {}
     for item in parsed.get("items", []):
@@ -405,9 +407,10 @@ def _deepseek_cn_impacts_and_digest(
                 {"role": "user", "content": json.dumps({"items": cn_misses}, ensure_ascii=False)},
             ],
             temperature=0.25,
-            timeout=35,
+            timeout=60,
             stage="cn_impacts",
             provider=provider,
+            reasoning_effort="low",
         )
         for it in parsed.get("items", []):
             ck = str(it.get("id", ""))
@@ -477,7 +480,7 @@ def _deepseek_cn_impacts_and_digest(
                 {"role": "user", "content": user_msg},
             ],
             temperature=0.3,
-            timeout=45,
+            timeout=60,
             stage="daily_digest",
             provider=provider,
         )
@@ -740,9 +743,10 @@ def _enrich_angles_and_calendar(
                 {"role": "user", "content": "\n".join(lines)},
             ],
             temperature=0.2,
-            timeout=30,
+            timeout=60,
             stage="calendar",
             provider=provider,
+            reasoning_effort="low",
         )
         valid_ids = {e["id"] for e in fwd_pool}
         clean_cal = []
@@ -784,12 +788,12 @@ def translate_events_incremental_deepseek(
     cache_hits = 0
     llm_translated = 0
 
-    # Cap LLM translation on free tiers to Top high-signal stories (saving ~75% quota; tail falls back to local CT2 + guard)
-    default_cap = "90" if provider == "gemini" else "0"
+    # Full LLM translation when running twice daily (override with LLM_TRANSLATE_MAX_EVENTS if needed)
+    default_cap = "0"
     try:
         max_llm_en = max(0, int(os.environ.get("LLM_TRANSLATE_MAX_EVENTS", default_cap)))
     except ValueError:
-        max_llm_en = 90 if provider == "gemini" else 0
+        max_llm_en = 0
 
     misses: list[tuple[str, dict, bool]] = []
     seen_keys: set[str] = set()
