@@ -2179,9 +2179,9 @@ function heroCoverUrl(source) {
   try {
     const image = new URL(source);
     if (image.protocol !== "https:" || image.hostname !== "ichef.bbci.co.uk" || image.port || image.username || image.password) return source;
-    const rendition = image.pathname.match(/^\/ace\/standard\/(\d+)\/cpsprodpb\//);
-    if (!rendition || Number(rendition[1]) >= 1280) return source;
-    image.pathname = image.pathname.replace(rendition[0], "/ace/standard/1280/cpsprodpb/");
+    const rendition = image.pathname.match(/^\/ace\/(standard|ws)\/(\d+)\/cpsprodpb\//);
+    if (!rendition || Number(rendition[2]) >= 1280) return source;
+    image.pathname = image.pathname.replace(rendition[0], `/ace/${rendition[1]}/1280/cpsprodpb/`);
     return image.href;
   } catch {
     return source;
@@ -2235,11 +2235,25 @@ function attachImageGuards(root) {
   root.querySelectorAll("img.editorial-img").forEach(img => {
     if (img.hasAttribute("data-hero-cover")) { guardHeroCover(img); return; }
     if (img.complete && img.naturalWidth > 0) { img.classList.add("loaded"); return; }
-    const timer = setTimeout(() => {
-      if (!img.complete || img.naturalWidth === 0) window._dropImg(img);
-    }, 6500);
-    img.addEventListener("load", () => { clearTimeout(timer); img.classList.add("loaded"); }, { once: true });
-    img.addEventListener("error", () => { clearTimeout(timer); window._dropImg(img); }, { once: true });
+    let fallback = img.getAttribute("data-fallback-src");
+    let timer;
+    const onLoad = () => { clearTimeout(timer); img.removeEventListener("error", onError); img.classList.add("loaded"); };
+    const onError = () => {
+      clearTimeout(timer);
+      if (img.isConnected && fallback) {
+        const orig = fallback;
+        fallback = null;
+        timer = setTimeout(onError, 6500);
+        img.src = orig;
+        return;
+      }
+      img.removeEventListener("load", onLoad);
+      img.removeEventListener("error", onError);
+      if (img.isConnected) window._dropImg(img);
+    };
+    timer = setTimeout(() => { if (!img.complete || img.naturalWidth === 0) onError(); }, 6500);
+    img.addEventListener("load", onLoad, { once: true });
+    img.addEventListener("error", onError);
   });
 }
 
@@ -3547,8 +3561,9 @@ function renderHeroAndFeed() {
       <div class="sub-grid">
         ${subs.map(ev => {
           const d = dispEv(ev);
+          const subSrc = ev.image_url ? heroCoverUrl(ev.image_url) : "";
           return `<article class="sub-card" data-open="${esc(ev.id)}">
-            ${ev.image_url ? `<div class="sub-thumb-wrap"><img class="editorial-img" src="${esc(ev.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" /></div>` : ""}
+            ${subSrc ? `<div class="sub-thumb-wrap"><img class="editorial-img" ${subSrc !== ev.image_url ? `data-fallback-src="${esc(ev.image_url)}"` : ""} src="${esc(subSrc)}" alt="" loading="eager" referrerpolicy="no-referrer" /></div>` : ""}
             <div class="hero-meta" style="font-size:11.5px;">
               <span class="cat-tag">${esc(catName(ev.category))}</span>
               <span>·</span><span>${esc(sourceName(ev))}</span>
@@ -3809,8 +3824,9 @@ function openSheet(id, initialTab = "brief") {
   document.getElementById("sheetSrcTab").textContent = tx(`多源演进 (${allSrc.length} 篇)`, `Coverage (${allSrc.length})`);
 
   const sheetBody = document.getElementById("sheetBody");
+  const sheetSrc = ev.image_url ? heroCoverUrl(ev.image_url) : "";
   sheetBody.innerHTML = `
-    ${ev.image_url ? `<img class="sheet-cover editorial-img" src="${esc(ev.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" />` : ""}
+    ${sheetSrc ? `<img class="sheet-cover editorial-img" ${sheetSrc !== ev.image_url ? `data-fallback-src="${esc(ev.image_url)}"` : ""} src="${esc(sheetSrc)}" alt="" loading="eager" referrerpolicy="no-referrer" />` : ""}
     <div class="hero-meta" style="margin-bottom:6px;">
       <strong style="color:var(--ink);">${esc(sourceName(ev))}</strong>
       ${isEn() && ev.title_en && activeReport(ev) === ev ? '<span class="mono">· Translated from Chinese</span>' : ""}

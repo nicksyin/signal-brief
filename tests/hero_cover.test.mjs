@@ -14,13 +14,17 @@ function load() {
   return { context, drops };
 }
 
-function image({ width = 0, height = 0, complete = false, fallback = null, isHero = true, frameWidth = 680, frameHeight = 330 } = {}) {
+function image({ width = 0, height = 0, complete = false, fallback = null, cardFallback = null, isHero = true, frameWidth = 680, frameHeight = 330 } = {}) {
   const listeners = new Map();
   const classes = new Set();
   const img = {
     complete, naturalWidth: width, naturalHeight: height, isConnected: true,
     src: "primary", classList: { add(className) { classes.add(className); } },
-    getAttribute(name) { return name === "data-hero-original" ? fallback : null; },
+    getAttribute(name) {
+      if (name === "data-hero-original") return fallback;
+      if (name === "data-fallback-src") return cardFallback;
+      return null;
+    },
     hasAttribute(name) { return name === "data-hero-cover" && isHero; },
     closest(name) { return name === ".hero-media" && isHero ? { clientWidth: frameWidth, clientHeight: frameHeight } : null; },
     addEventListener(name, cb) { listeners.set(name, cb); },
@@ -30,14 +34,16 @@ function image({ width = 0, height = 0, complete = false, fallback = null, isHer
   return { img, classes };
 }
 
-test("upgrade the same BBC photo for the hero, but never rewrite other providers", () => {
+test("upgrade BBC standard and ws photos, but never rewrite other providers", () => {
   const { context } = load();
   assert.equal(context.heroCoverUrl(bbc), bbc.replace("/240/", "/1280/"));
+  const bbcWs = bbc.replace("/standard/", "/ws/");
+  assert.equal(context.heroCoverUrl(bbcWs), bbcWs.replace("/240/", "/1280/"));
   assert.equal(context.heroCoverUrl(bbc.replace("/240/", "/1600/")), bbc.replace("/240/", "/1600/"));
   const other = bbc.replace("ichef.bbci.co.uk", "example.test");
   assert.equal(context.heroCoverUrl(other), other);
   assert.match(html, /data-hero-cover[^\n]*src="\$\{esc\(coverSrc\)\}"/);
-  assert.match(html, /sub-thumb-wrap[^\n]*src="\$\{esc\(ev.image_url\)\}"/);
+  assert.match(html, /sub-thumb-wrap[^\n]*src="\$\{esc\(subSrc\)\}"/);
 });
 
 test("verified large images appear and a loaded thumbnail does not", () => {
@@ -69,10 +75,15 @@ test("failed upgrades retry the original once but only display it if large enoug
   assert.deepEqual(drops, [thumbnail.img]);
 });
 
-test("small card thumbnails remain allowed", () => {
+test("small card thumbnails remain allowed and fallback once on upgrade error", () => {
   const { context, drops } = load();
   const card = image({width: 240, height: 134, complete: true, isHero: false});
-  context.attachImageGuards({ querySelectorAll() { return [card.img]; } });
+  const upgraded = image({cardFallback: bbc, isHero: false});
+  context.attachImageGuards({ querySelectorAll() { return [card.img, upgraded.img]; } });
   assert.equal(card.classes.has("loaded"), true);
+  upgraded.img.emit("error");
+  assert.equal(upgraded.img.src, bbc);
+  upgraded.img.emit("load");
+  assert.equal(upgraded.classes.has("loaded"), true);
   assert.equal(drops.length, 0);
 });
