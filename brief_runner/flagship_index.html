@@ -1590,7 +1590,6 @@
       <div class="mkt-tabs" id="mktTabs">
         <button type="button" data-k="index" class="active">全球股指</button>
         <button type="button" data-k="tech">AI科技</button>
-        <button type="button" data-k="cn_hk">中港龙头</button>
         <button type="button" data-k="rates">利率恐慌</button>
         <button type="button" data-k="cmdty">大宗外汇</button>
         <button type="button" data-k="crypto">加密资产</button>
@@ -3082,7 +3081,7 @@ function renderNav() {
   };
   evs.forEach(e => { counts[e.category] = (counts[e.category] || 0) + 1; });
   const nav = document.getElementById("catNav");
-  nav.innerHTML = CATS.map(([k]) => `
+  nav.innerHTML = CATS.filter(([k]) => ["all", "following", "saved"].includes(k) || (counts[k] || 0) > 0).map(([k]) => `
     <button type="button" data-cat="${k}" class="${activeCat === k ? "active" : ""}">
       ${esc(catName(k))}<span class="cnt mono">${counts[k] || 0}</span>
     </button>
@@ -4539,7 +4538,6 @@ function openHeatmapModal() {
   const sections = [
     { key: "index", title: tx("全球股指", "Global indices"), items: mkt.filter(x => x.kind === "index") },
     { key: "tech", title: tx("AI 与全球科技", "AI & tech"), items: mkt.filter(x => x.kind === "tech") },
-    { key: "cn_hk", title: tx("中港龙头", "China & Hong Kong"), items: mkt.filter(x => x.kind === "cn_hk") },
     { key: "rates", title: tx("利率、恐慌与美元", "Rates, volatility & USD"), items: mkt.filter(x => x.kind === "rates") },
     { key: "cmdty", title: tx("大宗商品与全球外汇", "Commodities & FX"), items: mkt.filter(x => x.kind === "cmdty" || x.kind === "fx") },
     { key: "crypto", title: tx("加密资产与概念股", "Crypto & related equities"), items: mkt.filter(x => x.kind === "crypto") },
@@ -5426,7 +5424,7 @@ function openDailyPoster() {
   const W = 1080, pad = 64, innerW = W - pad * 2;
   const dig = editionDigest();
   const top5 = (D.events || []).slice(0, 5);
-  const keySyms = ["^GSPC", "^IXIC", "^HSI", "000001.SS", "GC=F", "BTC-USD"];
+  const keySyms = ["^GSPC", "^IXIC", "^N225", "NVDA", "GC=F", "BTC-USD"];
   const mktMap = Object.fromEntries((D.market_ticker || []).map(x => [x.symbol, x]));
   const keyMkt = keySyms.map(s => mktMap[s]).filter(Boolean);
 

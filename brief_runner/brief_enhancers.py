@@ -1280,7 +1280,7 @@ def _build_audio_broadcast_script(payload: dict) -> str:
 
     mkt = payload.get("market_ticker") or []
     mkt_bits = []
-    for sym in ("^GSPC", "000001.SS", "GC=F", "BTC-USD"):
+    for sym in ("^GSPC", "^IXIC", "GC=F", "BTC-USD"):
         m = next((x for x in mkt if x.get("symbol") == sym), None)
         if m:
             d = "上涨" if float(m.get("pct", 0)) >= 0 else "下跌"
@@ -1661,15 +1661,11 @@ def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal
 
 # Tuple: (symbol, label, kind, decimals, news_query, on_tape)
 _MARKET_SYMBOLS: list[tuple[str, str, str, int, str, bool]] = [
-    # 1. Global Indices (9)
+    # 1. Global Indices (5)
     ("^GSPC", "标普500", "index", 1, "美股", True),
     ("^IXIC", "纳斯达克", "index", 1, "纳斯达克", True),
     ("^DJI", "道琼斯", "index", 0, "道琼斯", False),
-    ("^HSI", "恒生指数", "index", 0, "港股", True),
-    ("3033.HK", "恒生科技ETF", "index", 3, "港股", False),
-    ("000001.SS", "上证指数", "index", 1, "A股", True),
-    ("000300.SS", "沪深300", "index", 1, "A股", False),
-    ("^N225", "日经225", "index", 0, "日本", False),
+    ("^N225", "日经225", "index", 0, "日本", True),
     ("^GDAXI", "德国DAX", "index", 0, "欧盟欧洲", False),
     # 2. AI & Global Tech Bellwethers (10)
     ("NVDA", "英伟达", "tech", 2, "英伟达", True),
@@ -1682,16 +1678,7 @@ _MARKET_SYMBOLS: list[tuple[str, str, str, int, str, bool]] = [
     ("TSM", "台积电", "tech", 2, "台积电", False),
     ("SOXX", "半导体ETF", "tech", 2, "AI芯片", False),
     ("KWEB", "中概互联ETF", "tech", 2, "中概", False),
-    # 3. China & HK Leaders (8)
-    ("0700.HK", "腾讯控股", "cn_hk", 1, "腾讯", True),
-    ("9988.HK", "阿里巴巴", "cn_hk", 1, "阿里巴巴", False),
-    ("1810.HK", "小米集团", "cn_hk", 2, "小米", False),
-    ("3690.HK", "美团", "cn_hk", 1, "美团", False),
-    ("1211.HK", "比亚迪股份", "cn_hk", 1, "比亚迪", False),
-    ("0981.HK", "中芯国际", "cn_hk", 2, "AI芯片", False),
-    ("600519.SS", "贵州茅台", "cn_hk", 1, "茅台", False),
-    ("300750.SZ", "宁德时代", "cn_hk", 2, "宁德时代", False),
-    # 4. Macro Rates, Volatility & Dollar (6)
+    # 3. Macro Rates, Volatility & Dollar (6)
     ("^TNX", "美债10Y(%)", "rates", 3, "美联储", True),
     ("^TYX", "美债30Y(%)", "rates", 3, "美债", False),
     ("^FVX", "美债5Y(%)", "rates", 3, "美债", False),
@@ -2077,7 +2064,7 @@ def compute_risk_pulse_and_trends(
 
     # 2. Global Risk Temperature Score (0=Risk-On Optimistic, 50=Neutral, 100=Risk-Off Alert)
     score = 48.0
-    risk_syms = {"^GSPC", "^IXIC", "^HSI", "000001.SS", "BTC-USD"}
+    risk_syms = {"^GSPC", "^IXIC", "^N225", "BTC-USD"}
     eq_pcts = [float(m.get("pct", 0.0)) for m in market_ticker if m.get("symbol") in risk_syms]
     if eq_pcts:
         avg_eq = sum(eq_pcts) / len(eq_pcts)

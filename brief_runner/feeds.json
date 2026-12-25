@@ -73,8 +73,6 @@
     "加息",
     "通胀",
     "美股",
-    "港股",
-    "A股",
     "量化",
     "财报",
     "宏观",
@@ -120,8 +118,6 @@
       "gold",
       "美元",
       "美股",
-      "港股",
-      "a股",
       "美联储",
       "降息",
       "加息",
@@ -261,27 +257,7 @@
       "代币",
       "链上"
     ],
-    "cn": [
-      "中国",
-      "华为",
-      "腾讯",
-      "阿里",
-      "字节",
-      "小米",
-      "比亚迪",
-      "蔚来",
-      "理想",
-      "宁德时代",
-      "拼多多",
-      "美团",
-      "京东",
-      "百度",
-      "国产",
-      "出海",
-      "人民币",
-      "港股",
-      "a股"
-    ],
+    "cn": [],
     "ev_auto": [
       "ev",
       "electric vehicle",
@@ -586,14 +562,6 @@
       "url": "https://cn.investing.com/rss/news.rss"
     },
     {
-      "name": "中新网财经",
-      "category": "finance",
-      "weight": 1.2,
-      "style": "flash",
-      "lang": "zh",
-      "url": "https://www.chinanews.com.cn/rss/finance.xml"
-    },
-    {
       "name": "中央社财经",
       "category": "finance",
       "weight": 1.2,
@@ -659,28 +627,12 @@
       "url": "https://huggingface.co/api/daily_papers?limit=15"
     },
     {
-      "name": "量子位",
-      "category": "ai_tech",
-      "weight": 1.25,
-      "style": "deep",
-      "lang": "zh",
-      "url": "https://www.qbitai.com/feed"
-    },
-    {
       "name": "Solidot",
       "category": "ai_tech",
       "weight": 1.15,
       "style": "flash",
       "lang": "zh",
       "url": "https://www.solidot.org/index.rss"
-    },
-    {
-      "name": "IT之家",
-      "category": "ai_tech",
-      "weight": 1.25,
-      "style": "flash",
-      "lang": "zh",
-      "url": "https://www.ithome.com/rss/"
     },
     {
       "name": "科技新报 TechNews",
@@ -886,50 +838,8 @@
       "url": "https://blockcast.it/feed/"
     },
     {
-      "name": "华尔街见闻",
-      "category": "cn",
-      "weight": 1.35,
-      "style": "flash",
-      "lang": "zh",
-      "timeout": 18,
-      "url": "https://dedicated.wallstreetcn.com/rss.xml"
-    },
-    {
-      "name": "钛媒体",
-      "category": "cn",
-      "weight": 1.15,
-      "style": "deep",
-      "lang": "zh",
-      "url": "https://www.tmtpost.com/feed"
-    },
-    {
-      "name": "InfoQ 中文",
-      "category": "cn",
-      "weight": 1.15,
-      "style": "deep",
-      "lang": "zh",
-      "force_tz_offset": 8,
-      "url": "https://www.infoq.cn/feed"
-    },
-    {
-      "name": "爱范儿 (ifanr)",
-      "category": "cn",
-      "weight": 1.1,
-      "style": "deep",
-      "lang": "zh",
-      "url": "https://www.ifanr.com/feed"
-    },
-    {
-      "name": "少数派 (sspai)",
-      "category": "cn",
-      "weight": 1.0,
-      "style": "deep",
-      "lang": "zh",
-      "url": "https://sspai.com/feed"
-    },
-    {
       "name": "V2EX 热门",
-      "category": "cn",
+      "category": "dev_sec",
       "weight": 0.9,
       "style": "flash",
       "lang": "zh",
@@ -937,7 +847,7 @@
     },
     {
       "name": "中央社产经",
-      "category": "cn",
+      "category": "ai_tech",
       "weight": 1.15,
       "style": "flash",
       "lang": "zh",
@@ -1029,14 +939,6 @@
       "url": "https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml"
     },
     {
-      "name": "OSCHINA 开源中国",
-      "category": "dev_sec",
-      "weight": 1.25,
-      "style": "flash",
-      "lang": "zh",
-      "url": "https://www.oschina.net/news/rss"
-    },
-    {
       "name": "博客园新闻",
       "category": "dev_sec",
       "weight": 1.15,
@@ -1079,14 +981,6 @@
       "weight": 1.25,
       "style": "flash",
       "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910"
-    },
-    {
-      "name": "白鲸出海",
-      "category": "startup",
-      "weight": 1.25,
-      "style": "deep",
-      "lang": "zh",
-      "url": "https://www.baijing.cn/rss/"
     },
     {
       "name": "经理人月刊",
@@ -1168,22 +1062,6 @@
       "weight": 1.25,
       "style": "flash",
       "url": "https://variety.com/feed/"
-    },
-    {
-      "name": "游研社",
-      "category": "gaming",
-      "weight": 1.2,
-      "style": "deep",
-      "lang": "zh",
-      "url": "https://www.yystv.cn/rss/feed"
-    },
-    {
-      "name": "机核 GCORES",
-      "category": "gaming",
-      "weight": 1.2,
-      "style": "deep",
-      "lang": "zh",
-      "url": "https://www.gcores.com/rss"
     },
     {
       "name": "巴哈姆特 GNN",
@@ -1288,14 +1166,6 @@
       "style": "flash",
       "lang": "zh",
       "url": "https://feeds.feedburner.com/rsscna/sport"
-    },
-    {
-      "name": "NBA 中文快讯",
-      "category": "sports",
-      "weight": 1.35,
-      "style": "flash",
-      "lang": "zh",
-      "url": "https://news.google.com/rss/search?q=NBA+%E6%B9%96%E4%BA%BA+OR+%E5%8B%87%E5%A3%AB+OR+%E5%87%AF%E5%B0%94%E7%89%B9%E4%BA%BA+OR+%E5%B8%B8%E8%A7%84%E8%B5%9B+OR+%E5%AD%A3%E5%90%8E%E8%B5%9B+when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
     },
     {
       "name": "RealGM NBA Wiretap",

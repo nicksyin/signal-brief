@@ -14,17 +14,13 @@ const DETAIL_TTL_SEC = 300;
 const HISTORY_TTL_SEC = 1800;
 const SEARCH_TTL_SEC = 600;
 
-// Built-in 45 core assets: [symbol, label, kind, decimals, news_query, on_tape]
+// Built-in 33 core assets: [symbol, label, kind, decimals, news_query, on_tape]
 const SYMBOLS = [
-  // 1. Global Indices (9)
+  // 1. Global Indices (5)
   ["^GSPC", "标普500", "index", 1, "美股", true],
   ["^IXIC", "纳斯达克", "index", 1, "纳斯达克", true],
   ["^DJI", "道琼斯", "index", 0, "道琼斯", false],
-  ["^HSI", "恒生指数", "index", 0, "港股", true],
-  ["3033.HK", "恒生科技ETF", "index", 3, "港股", false],
-  ["000001.SS", "上证指数", "index", 1, "A股", true],
-  ["000300.SS", "沪深300", "index", 1, "A股", false],
-  ["^N225", "日经225", "index", 0, "日本", false],
+  ["^N225", "日经225", "index", 0, "日本", true],
   ["^GDAXI", "德国DAX", "index", 0, "欧盟欧洲", false],
   // 2. AI & Global Tech Bellwethers (10)
   ["NVDA", "英伟达", "tech", 2, "英伟达", true],
@@ -37,16 +33,7 @@ const SYMBOLS = [
   ["TSM", "台积电", "tech", 2, "台积电", false],
   ["SOXX", "半导体ETF", "tech", 2, "AI芯片", false],
   ["KWEB", "中概互联ETF", "tech", 2, "中概", false],
-  // 3. China & HK Leaders (8)
-  ["0700.HK", "腾讯控股", "cn_hk", 1, "腾讯", true],
-  ["9988.HK", "阿里巴巴", "cn_hk", 1, "阿里巴巴", false],
-  ["1810.HK", "小米集团", "cn_hk", 2, "小米", false],
-  ["3690.HK", "美团", "cn_hk", 1, "美团", false],
-  ["1211.HK", "比亚迪股份", "cn_hk", 1, "比亚迪", false],
-  ["0981.HK", "中芯国际", "cn_hk", 2, "AI芯片", false],
-  ["600519.SS", "贵州茅台", "cn_hk", 1, "茅台", false],
-  ["300750.SZ", "宁德时代", "cn_hk", 2, "宁德时代", false],
-  // 4. Macro Rates, Volatility & Dollar (6)
+  // 3. Macro Rates, Volatility & Dollar (6)
   ["^TNX", "美债10Y(%)", "rates", 3, "美联储", true],
   ["^TYX", "美债30Y(%)", "rates", 3, "美债", false],
   ["^FVX", "美债5Y(%)", "rates", 3, "美债", false],
@@ -116,33 +103,6 @@ const POPULAR_SEARCH = [
   ["BILI", "哔哩哔哩 B站", "NASDAQ", "中概", "bili 哔哩哔哩 b站"],
   ["FUTU", "富途控股", "NASDAQ", "中概", "futu 富途 牛牛"],
   ["LKNCY", "瑞幸咖啡", "OTC", "中概", "lkncy 瑞幸 咖啡"],
-  ["9992.HK", "泡泡玛特", "HKSE", "港股", "9992 泡泡玛特 popmart labubu"],
-  ["9633.HK", "农夫山泉", "HKSE", "港股", "9633 农夫山泉"],
-  ["1024.HK", "快手", "HKSE", "港股", "1024 快手 kuaishou"],
-  ["9618.HK", "京东集团 (港股)", "HKSE", "港股", "9618 京东 港股"],
-  ["9888.HK", "百度集团 (港股)", "HKSE", "港股", "9888 百度 港股"],
-  ["0941.HK", "中国移动", "HKSE", "港股", "0941 941 中国移动 红利"],
-  ["0883.HK", "中国海洋石油", "HKSE", "港股", "0883 883 中海油 石油"],
-  ["0005.HK", "汇丰控股", "HKSE", "港股", "0005 5 汇丰 hsbc"],
-  ["1299.HK", "友邦保险", "HKSE", "港股", "1299 友邦 aia"],
-  ["0388.HK", "香港交易所", "HKSE", "港股", "0388 388 港交所 hkex"],
-  ["0992.HK", "联想集团", "HKSE", "港股", "0992 992 联想 lenovo"],
-  ["2318.HK", "中国平安 (港股)", "HKSE", "港股", "2318 平安 中国平安 港股"],
-  ["0175.HK", "吉利汽车", "HKSE", "港股", "0175 175 吉利 geely"],
-  ["2020.HK", "安踏体育", "HKSE", "港股", "2020 安踏 anta"],
-  ["601318.SS", "中国平安", "上海", "A股", "601318 平安 中国平安"],
-  ["600036.SS", "招商银行", "上海", "A股", "600036 招行 招商银行"],
-  ["601398.SS", "工商银行", "上海", "A股", "601398 工行 工商银行"],
-  ["600900.SS", "长江电力", "上海", "A股", "600900 长江电力 水电 红利"],
-  ["601899.SS", "紫金矿业", "上海", "A股", "601899 紫金 紫金矿业 铜 金"],
-  ["688256.SS", "寒武纪", "上海科创", "A股", "688256 寒武纪 ai芯片"],
-  ["000858.SZ", "五粮液", "深圳", "A股", "000858 五粮液 白酒"],
-  ["002594.SZ", "比亚迪 (A股)", "深圳", "A股", "002594 比亚迪 a股"],
-  ["000333.SZ", "美的集团", "深圳", "A股", "000333 美的 美的集团"],
-  ["002475.SZ", "立讯精密", "深圳", "A股", "002475 立讯 立讯精密 果链"],
-  ["300308.SZ", "中际旭创", "深圳创业", "A股", "300308 中际旭创 光模块"],
-  ["300760.SZ", "迈瑞医疗", "深圳创业", "A股", "300760 迈瑞 迈瑞医疗"],
-  ["300059.SZ", "东方财富", "深圳创业", "A股", "300059 东方财富 东财"],
   ["DOGE-USD", "狗狗币 DOGE", "CRYPTO", "加密", "doge 狗狗币 dogecoin"],
   ["XRP-USD", "瑞波币 XRP", "CRYPTO", "加密", "xrp 瑞波币 ripple"],
   ["BNB-USD", "币安币 BNB", "CRYPTO", "加密", "bnb 币安币 binance"],
