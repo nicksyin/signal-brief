@@ -59,8 +59,6 @@
     "iphone",
     "nintendo",
     "steam",
-    "nba",
-    "f1",
     "longevity",
     "英伟达",
     "黄仁勋",
@@ -413,56 +411,7 @@
       "心理",
       "减肥"
     ],
-    "sports": [
-      "nba",
-      "lakers",
-      "warriors",
-      "celtics",
-      "knicks",
-      "nuggets",
-      "thunder",
-      "spurs",
-      "lebron",
-      "curry",
-      "jokic",
-      "doncic",
-      "wembanyama",
-      "nfl",
-      "mlb",
-      "premier league",
-      "champions league",
-      "fifa",
-      "football",
-      "soccer",
-      "f1",
-      "formula 1",
-      "tennis",
-      "olympics",
-      "playoffs",
-      "transfer",
-      "体育",
-      "篮球",
-      "湖人",
-      "勇士",
-      "凯尔特人",
-      "尼克斯",
-      "掘金",
-      "雷霆",
-      "马刺",
-      "詹姆斯",
-      "库里",
-      "约基奇",
-      "东契奇",
-      "文班亚马",
-      "常规赛",
-      "季后赛",
-      "全明星",
-      "足球",
-      "英超",
-      "欧冠",
-      "网球",
-      "赛车"
-    ]
+    "sports": []
   },
   "mute_keywords": [
     "[推广]",
@@ -1122,71 +1071,6 @@
       "style": "deep",
       "lang": "zh",
       "url": "https://www.top1health.com/rss"
-    },
-    {
-      "name": "Yahoo Sports",
-      "category": "sports",
-      "weight": 1.25,
-      "style": "flash",
-      "url": "https://sports.yahoo.com/rss/"
-    },
-    {
-      "name": "BBC Sport",
-      "category": "sports",
-      "weight": 1.25,
-      "style": "flash",
-      "url": "https://feeds.bbci.co.uk/sport/rss.xml"
-    },
-    {
-      "name": "BBC Football",
-      "category": "sports",
-      "weight": 1.25,
-      "style": "flash",
-      "url": "https://feeds.bbci.co.uk/sport/football/rss.xml"
-    },
-    {
-      "name": "Autosport F1",
-      "category": "sports",
-      "weight": 1.15,
-      "style": "flash",
-      "url": "https://www.autosport.com/rss/f1/news/"
-    },
-    {
-      "name": "ETtoday 运动云",
-      "category": "sports",
-      "weight": 1.2,
-      "style": "flash",
-      "lang": "zh",
-      "url": "https://feeds.feedburner.com/ettoday/sport"
-    },
-    {
-      "name": "中央社运动",
-      "category": "sports",
-      "weight": 1.15,
-      "style": "flash",
-      "lang": "zh",
-      "url": "https://feeds.feedburner.com/rsscna/sport"
-    },
-    {
-      "name": "RealGM NBA Wiretap",
-      "category": "sports",
-      "weight": 1.35,
-      "style": "flash",
-      "url": "https://basketball.realgm.com/rss/wiretap/0/0.xml"
-    },
-    {
-      "name": "Yahoo Sports NBA",
-      "category": "sports",
-      "weight": 1.3,
-      "style": "flash",
-      "url": "https://sports.yahoo.com/nba/rss.xml"
-    },
-    {
-      "name": "Hoops Rumors NBA",
-      "category": "sports",
-      "weight": 1.25,
-      "style": "deep",
-      "url": "https://hoopsrumors.com/feed"
     },
     {
       "name": "SemiAnalysis",
