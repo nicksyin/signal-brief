@@ -4,11 +4,6 @@ on:
   schedule:
     - cron: "0 0,12 * * *"
   workflow_dispatch:
-    inputs:
-      send_email:
-        description: "Send email digest to EMAIL_RECIPIENTS after build"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -99,6 +94,7 @@ jobs:
             dist/data/archive
             dist/daily
             dist/en/daily
+            dist/editions
             dist/og/daily
             dist/stories
             dist/en/stories
@@ -175,23 +171,6 @@ jobs:
             --data dist/data/latest.json \
             --state dist/data/archive/_tg_pushed.json
 
-      - name: Optional Morning/Evening Email Digest (Resend)
-        if: github.event_name == 'schedule' || inputs.send_email == true
-        env:
-          TZ: Asia/Shanghai
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
-          FROM_EMAIL: ${{ vars.FROM_EMAIL || '信号早报 <brief@mail.nickyin.me>' }}
-        run: |
-          FORCE_FLAG=""
-          if [ "${{ inputs.send_email }}" = "true" ]; then FORCE_FLAG="--force-email"; fi
-          python3 brief_runner/push_webhook.py \
-            --mode email \
-            --edition auto \
-            --data dist/data/latest.json \
-            --email-state dist/data/archive/_email_pushed.json \
-            $FORCE_FLAG
-
       - name: Save caches & 7-day archive
         uses: actions/cache/save@v4
         with:
@@ -205,6 +184,7 @@ jobs:
             dist/data/archive
             dist/daily
             dist/en/daily
+            dist/editions
             dist/og/daily
             dist/stories
             dist/en/stories

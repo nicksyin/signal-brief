@@ -1426,6 +1426,7 @@
           </div>
         </div>
       </div>
+      <a class="btn" href="./editions/" id="editionsNavBtn">早晚报</a>
       <a class="btn primary" href="#subCard" id="subJumpBtn">追更</a>
     </div>
   </div>
@@ -1552,6 +1553,15 @@
 
   <!-- RIGHT STICKY COMMAND SIDEBAR -->
   <aside class="sidebar" id="rightSidebar">
+    <!-- 0. Morning & Evening Editions -->
+    <section class="card" id="editionsCard" style="display:none;">
+      <div class="card-hd">
+        <h2 class="card-title">早报 & 晚报</h2>
+        <a href="./editions/" style="font-size:12px;color:var(--brand);font-weight:700;text-decoration:none;">全部归档 ↗</a>
+      </div>
+      <div id="editionsList" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;"></div>
+    </section>
+
     <!-- 1. Tabbed Global Market Watchlist (45 Assets x 6 Tabs + Macro Pulse) -->
     <details class="card" id="mktCard" style="display:none;">
       <summary class="card-hd">
@@ -6086,6 +6096,33 @@ document.querySelectorAll("#briefChips [data-bq]").forEach(b => b.addEventListen
 document.getElementById("briefSend").addEventListener("click", () => askBrief(document.getElementById("briefInp").value));
 document.getElementById("briefStop").addEventListener("click", () => { if (briefCtrl) briefCtrl.abort(); });
 document.getElementById("briefInp").addEventListener("keydown", e => { if (e.key === "Enter") askBrief(e.target.value); });
+
+  // Render Morning / Evening Editions card from ./editions/index.json
+  fetch(`${DATA_BASE}/editions/index.json`, { cache: "no-store" })
+    .then(r => r.ok ? r.json() : [])
+    .then(rows => {
+      if (!Array.isArray(rows) || !rows.length) return;
+      const card = document.getElementById("editionsCard");
+      const box = document.getElementById("editionsList");
+      if (!card || !box) return;
+      const latestMorning = rows.find(x => x.edition === "morning");
+      const latestEvening = rows.find(x => x.edition === "evening");
+      const picks = [latestMorning, latestEvening].filter(Boolean);
+      if (!picks.length) return;
+      picks.sort((a, b) => String(b.generated_at || "").localeCompare(String(a.generated_at || "")));
+      box.innerHTML = picks.map(it => {
+        const icon = it.edition === "evening" ? "🌙" : "☀️";
+        return `<a href="${DATA_BASE}/editions/${esc(it.file)}" style="display:block;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--surface);text-decoration:none;color:var(--ink);">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted);margin-bottom:4px;">
+            <strong style="color:var(--brand);">${icon} ${esc(it.label)} · ${esc(it.subtitle || "")}</strong>
+            <span class="mono">${esc(it.date)}</span>
+          </div>
+          <div style="font-size:13.5px;font-weight:700;line-height:1.4;">${esc(it.headline || "")}</div>
+        </a>`;
+      }).join("");
+      card.style.display = "block";
+    })
+    .catch(() => {});
 
 // Smooth jump to subscribe card (works nicely even inside scrollable sidebar)
 document.getElementById("subJumpBtn").addEventListener("click", e => {

@@ -1163,6 +1163,11 @@ def run_brief(
             payload.update(audio_meta)
         html_standalone = render_brief_html(payload, show_hub_nav=False, standalone_app=True)
         write_pwa_app_bundle(app_dir, payload, html_standalone, keep_days=7)
+        try:
+            from push_webhook import write_web_editions
+        except ImportError:
+            from .push_webhook import write_web_editions
+        write_web_editions(app_dir, payload)
 
     out_html.write_text(render_brief_html(payload, show_hub_nav=show_hub_nav, standalone_app=False), encoding="utf-8")
 

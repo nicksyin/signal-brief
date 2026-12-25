@@ -48,7 +48,7 @@ class EmailDigestTests(unittest.TestCase):
         self.assertIn("美股盘后复盘", m_sub)
         self.assertIn("信号晚报", e_sub)
         self.assertIn("美股盘前前瞻", e_sub)
-        self.assertIn("https://brief.nickyin.me/daily/2026-12-25", e_html)
+        self.assertIn("https://brief.nickyin.me/editions/", e_html)
         self.assertIn("美联储官员释放温和信号", m_html)
 
     def test_dispatch_sends_individually_and_dedupes_same_slot(self):
@@ -75,6 +75,21 @@ class EmailDigestTests(unittest.TestCase):
             self.assertEqual((sent3, fail3), (2, 0))
             self.assertEqual([c[2] for c in calls[:2]], ["u1@example.com", "u2@example.com"])
             self.assertTrue(all("信号晚报" in c[3] for c in calls))
+
+    def test_write_web_editions_preserves_morning_and_evening(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app_dir = Path(tmp)
+            push_webhook.write_web_editions(app_dir, SAMPLE_PAYLOAD, edition="morning")
+            push_webhook.write_web_editions(app_dir, SAMPLE_PAYLOAD, edition="evening")
+            self.assertTrue((app_dir / "editions" / "2026-12-25-morning.html").is_file())
+            self.assertTrue((app_dir / "editions" / "2026-12-25-evening.html").is_file())
+            idx = (app_dir / "editions" / "index.json").read_text(encoding="utf-8")
+            self.assertIn("2026-12-25-morning", idx)
+            self.assertIn("2026-12-25-evening", idx)
+            html = (app_dir / "editions" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("返回实时主站", html)
+            self.assertIn("2026-12-25-morning.html", html)
+            self.assertIn("2026-12-25-evening.html", html)
 
 
 if __name__ == "__main__":

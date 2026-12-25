@@ -316,7 +316,7 @@ def resolve_email_edition(edition: str = "auto", now_hour: int | None = None) ->
     return "morning" if 5 <= hour < 14 else "evening"
 
 
-def render_email_digest(payload: dict, edition: str = "morning", top_n: int = 8) -> tuple[str, str]:
+def render_email_digest(payload: dict, edition: str = "morning", top_n: int = 8, *, web_mode: bool = False) -> tuple[str, str]:
     base = _site_base()
     date_str = str(payload.get("date") or time.strftime("%Y-%m-%d"))
     gen = str(payload.get("generated_at") or date_str)
@@ -329,6 +329,20 @@ def render_email_digest(payload: dict, edition: str = "morning", top_n: int = 8)
     ed_name = "信号晚报" if is_evening else "信号早报"
     ed_sub = "美股盘前前瞻" if is_evening else "美股盘后复盘"
     subject = f"{icon} {ed_name} · {date_str}（{ed_sub}）| {headline}"
+
+    home_href = "../index.html" if web_mode else f"{base}/"
+    editions_href = "./index.html" if web_mode else f"{base}/editions/"
+    daily_url = f"../daily/{date_str}" if web_mode else f"{base}/daily/{date_str}"
+    podcast_url = "../data/daily_brief.mp3" if web_mode else f"{base}/data/daily_brief.mp3"
+    top_nav = (
+        '<tr><td style="padding:0 0 12px;font-size:13px;">'
+        f'<a href="{_esc(home_href)}" style="color:#0284c7;font-weight:700;text-decoration:none;">← 返回实时主站</a>'
+        f'<span style="color:#94a3b8;margin:0 8px;">|</span>'
+        f'<a href="{_esc(editions_href)}" style="color:#334155;font-weight:700;text-decoration:none;">📚 全部早晚报归档</a>'
+        "</td></tr>"
+        if web_mode
+        else ""
+    )
 
     mkt = (payload.get("market_ticker") or [])[:4]
     mkt_cells = ""
@@ -405,14 +419,13 @@ def render_email_digest(payload: dict, edition: str = "morning", top_n: int = 8)
         else ""
     )
 
-    daily_url = f"{base}/daily/{date_str}"
-    podcast_url = f"{base}/data/daily_brief.mp3"
     html_doc = f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>{_esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#0f172a;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;padding:24px 12px;">
-<tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;">
+<tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:680px;">
+{top_nav}
 <tr><td style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);border-radius:16px;padding:24px 22px;color:#f8fafc;">
   <div style="font-size:12px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;">{icon} SIGNAL BRIEF · {ed_name}（{ed_sub}）</div>
   <h1 style="margin:8px 0 8px;font-size:21px;line-height:1.35;color:#ffffff;">{_esc(headline)}</h1>
@@ -427,16 +440,110 @@ def render_email_digest(payload: dict, edition: str = "morning", top_n: int = 8)
 </td></tr>
 <tr><td>{cal_html}</td></tr>
 <tr><td align="center" style="padding:10px 0 18px;">
-  <a href="{_esc(base)}/" style="display:inline-block;background:#0284c7;color:#ffffff;font-weight:800;font-size:14px;padding:12px 22px;border-radius:10px;text-decoration:none;margin:4px;">⚡ 打开交互版早报</a>
-  <a href="{_esc(daily_url)}" style="display:inline-block;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;font-weight:700;font-size:13px;padding:11px 16px;border-radius:10px;text-decoration:none;margin:4px;">📚 今日静态日刊</a>
+  <a href="{_esc(home_href)}" style="display:inline-block;background:#0284c7;color:#ffffff;font-weight:800;font-size:14px;padding:12px 22px;border-radius:10px;text-decoration:none;margin:4px;">⚡ 打开交互版主站</a>
+  <a href="{_esc(editions_href)}" style="display:inline-block;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;font-weight:700;font-size:13px;padding:11px 16px;border-radius:10px;text-decoration:none;margin:4px;">📚 往期早晚报</a>
   <a href="{_esc(podcast_url)}" style="display:inline-block;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;font-weight:700;font-size:13px;padding:11px 16px;border-radius:10px;text-decoration:none;margin:4px;">🎧 语音播客</a>
 </td></tr>
 <tr><td style="text-align:center;font-size:12px;color:#64748b;padding:14px 10px;border-top:1px solid #e2e8f0;line-height:1.7;">
-  Signal Brief 每日 08:00 早报 / 20:00 晚报 · 内部白名单直发
+  Signal Brief 每日 08:00 早报（美股盘后复盘）/ 20:00 晚报（美股盘前前瞻）
 </td></tr>
 </table></td></tr></table>
 </body></html>"""
     return subject, html_doc
+
+
+def write_web_editions(app_dir: Path, payload: dict, *, edition: str = "auto", keep: int = 60, now_hour: int | None = None) -> dict:
+    """Write standalone morning/evening HTML edition + editions/index.json & editions/index.html."""
+    ed_dir = app_dir / "editions"
+    ed_dir.mkdir(parents=True, exist_ok=True)
+    ed = resolve_email_edition(edition, now_hour=now_hour)
+    date_str = str(payload.get("date") or time.strftime("%Y-%m-%d"))
+    gen = str(payload.get("generated_at") or date_str)
+    dig = payload.get("daily_digest") or {}
+    headline = str(dig.get("headline") or "全球高信号市场与科技要点").strip()
+    summary = str(dig.get("summary") or "").strip()
+
+    slug = f"{date_str}-{ed}"
+    filename = f"{slug}.html"
+    subject, html_doc = render_email_digest(payload, edition=ed, web_mode=True)
+    (ed_dir / filename).write_text(html_doc, encoding="utf-8")
+
+    idx_path = ed_dir / "index.json"
+    entries: list[dict] = []
+    if idx_path.exists():
+        try:
+            raw = json.loads(idx_path.read_text(encoding="utf-8"))
+            if isinstance(raw, list):
+                entries = [x for x in raw if isinstance(x, dict) and x.get("slug")]
+        except Exception:
+            entries = []
+
+    record = {
+        "slug": slug,
+        "date": date_str,
+        "edition": ed,
+        "label": "晚报" if ed == "evening" else "早报",
+        "subtitle": "美股盘前前瞻" if ed == "evening" else "美股盘后复盘",
+        "headline": headline,
+        "summary": summary[:160],
+        "generated_at": gen,
+        "file": filename,
+        "subject": subject,
+    }
+    entries = [x for x in entries if x.get("slug") != slug]
+    entries.append(record)
+    entries.sort(key=lambda x: (str(x.get("date", "")), 1 if x.get("edition") == "evening" else 0), reverse=True)
+    entries = entries[:keep]
+    idx_path.write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # Render standalone archive index page grouped by date
+    grouped: dict[str, dict[str, dict]] = {}
+    for row in entries:
+        grouped.setdefault(str(row["date"]), {})[str(row["edition"])] = row
+
+    day_blocks = []
+    for dt in sorted(grouped.keys(), reverse=True):
+        slots = grouped[dt]
+        cols = []
+        for key, icon, name, sub in (
+            ("morning", "☀️", "早报", "美股盘后复盘"),
+            ("evening", "🌙", "晚报", "美股盘前前瞻"),
+        ):
+            it = slots.get(key)
+            if it:
+                cols.append(
+                    f'<a href="./{_esc(it["file"])}" style="display:block;flex:1;min-width:240px;padding:14px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;text-decoration:none;color:#0f172a;">'
+                    f'<div style="font-size:12px;font-weight:800;color:#0284c7;">{icon} {name} · {sub}</div>'
+                    f'<div style="font-size:15px;font-weight:800;margin:6px 0;line-height:1.4;">{_esc(it.get("headline") or "")}</div>'
+                    f'<div style="font-size:12.5px;color:#475569;line-height:1.55;">{_esc(it.get("summary") or "")}</div>'
+                    f'<div style="font-size:11px;color:#94a3b8;margin-top:8px;">生成于 {_esc(it.get("generated_at") or dt)}</div></a>'
+                )
+            else:
+                cols.append(
+                    f'<div style="flex:1;min-width:240px;padding:14px 16px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;color:#94a3b8;font-size:13px;">'
+                    f'{icon} {name}（{sub}）暂未生成</div>'
+                )
+        day_blocks.append(
+            f'<section style="margin-bottom:20px;"><h2 style="font-size:15px;font-weight:800;color:#334155;margin:0 0 10px;">📅 {_esc(dt)}</h2>'
+            f'<div style="display:flex;gap:12px;flex-wrap:wrap;">{"".join(cols)}</div></section>'
+        )
+
+    index_html = f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>☀️ 早报 & 🌙 晚报归档 · Signal Brief</title></head>
+<body style="margin:0;padding:24px 16px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#0f172a;">
+<main style="max-width:780px;margin:0 auto;">
+  <div style="margin-bottom:14px;"><a href="../index.html" style="color:#0284c7;font-weight:700;text-decoration:none;font-size:14px;">← 返回实时主站</a></div>
+  <header style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#fff;border-radius:16px;padding:22px 24px;margin-bottom:22px;">
+    <div style="font-size:12px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;">SIGNAL BRIEF EDITIONS</div>
+    <h1 style="margin:6px 0 6px;font-size:22px;">☀️ 每日早报 & 🌙 每日晚报</h1>
+    <div style="font-size:13px;color:#94a3b8;">08:00 早报（美股盘后复盘） · 20:00 晚报（美股盘前前瞻） · 保留最近 30 天</div>
+  </header>
+  {"".join(day_blocks)}
+</main>
+</body></html>"""
+    (ed_dir / "index.html").write_text(index_html, encoding="utf-8")
+    return record
 
 
 def push_resend_email(api_key: str, from_email: str, to_email: str, subject: str, html_body: str) -> tuple[bool, str]:
