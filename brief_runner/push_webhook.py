@@ -316,7 +316,7 @@ def resolve_email_edition(edition: str = "auto", now_hour: int | None = None) ->
     return "morning" if 5 <= hour < 14 else "evening"
 
 
-def render_email_digest(payload: dict, edition: str = "morning", top_n: int = 8, *, web_mode: bool = False) -> tuple[str, str]:
+def render_email_digest(payload: dict, edition: str = "morning", top_n: int = 8, *, web_mode: bool = False, slug: str = "") -> tuple[str, str]:
     base = _site_base()
     date_str = str(payload.get("date") or time.strftime("%Y-%m-%d"))
     gen = str(payload.get("generated_at") or date_str)
@@ -330,15 +330,18 @@ def render_email_digest(payload: dict, edition: str = "morning", top_n: int = 8,
     ed_sub = "美股盘前前瞻" if is_evening else "美股盘后复盘"
     subject = f"{icon} {ed_name} · {date_str}（{ed_sub}）| {headline}"
 
+    eff_slug = slug or f"{date_str}-{edition}"
     home_href = "../index.html" if web_mode else f"{base}/"
+    poster_href = f"../index.html?poster={eff_slug}" if web_mode else f"{base}/?poster={eff_slug}"
     editions_href = "./index.html" if web_mode else f"{base}/editions/"
     daily_url = f"../daily/{date_str}" if web_mode else f"{base}/daily/{date_str}"
     podcast_url = "../data/daily_brief.mp3" if web_mode else f"{base}/data/daily_brief.mp3"
     top_nav = (
-        '<tr><td style="padding:0 0 12px;font-size:13px;">'
-        f'<a href="{_esc(home_href)}" style="color:#0284c7;font-weight:700;text-decoration:none;">← 返回实时主站</a>'
+        '<tr><td style="padding:0 0 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">'
+        f'<div><a href="{_esc(home_href)}" style="color:#0284c7;font-weight:700;text-decoration:none;">← 返回实时主站</a>'
         f'<span style="color:#94a3b8;margin:0 8px;">|</span>'
-        f'<a href="{_esc(editions_href)}" style="color:#334155;font-weight:700;text-decoration:none;">📚 全部早晚报归档</a>'
+        f'<a href="{_esc(editions_href)}" style="color:#334155;font-weight:700;text-decoration:none;">📚 全部早晚报归档</a></div>'
+        f'<a href="{_esc(poster_href)}" style="display:inline-block;background:#0284c7;color:#fff;font-weight:700;font-size:12.5px;padding:6px 12px;border-radius:8px;text-decoration:none;">🖼 生成长图海报</a>'
         "</td></tr>"
         if web_mode
         else ""
@@ -440,6 +443,7 @@ def render_email_digest(payload: dict, edition: str = "morning", top_n: int = 8,
 </td></tr>
 <tr><td>{cal_html}</td></tr>
 <tr><td align="center" style="padding:10px 0 18px;">
+  <a href="{_esc(poster_href)}" style="display:inline-block;background:#0f172a;color:#ffffff;font-weight:800;font-size:14px;padding:12px 22px;border-radius:10px;text-decoration:none;margin:4px;">🖼 生成本期长图海报</a>
   <a href="{_esc(home_href)}" style="display:inline-block;background:#0284c7;color:#ffffff;font-weight:800;font-size:14px;padding:12px 22px;border-radius:10px;text-decoration:none;margin:4px;">⚡ 打开交互版主站</a>
   <a href="{_esc(editions_href)}" style="display:inline-block;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;font-weight:700;font-size:13px;padding:11px 16px;border-radius:10px;text-decoration:none;margin:4px;">📚 往期早晚报</a>
   <a href="{_esc(podcast_url)}" style="display:inline-block;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;font-weight:700;font-size:13px;padding:11px 16px;border-radius:10px;text-decoration:none;margin:4px;">🎧 语音播客</a>
@@ -465,8 +469,37 @@ def write_web_editions(app_dir: Path, payload: dict, *, edition: str = "auto", k
 
     slug = f"{date_str}-{ed}"
     filename = f"{slug}.html"
-    subject, html_doc = render_email_digest(payload, edition=ed, web_mode=True)
+    json_filename = f"{slug}.json"
+    subject, html_doc = render_email_digest(payload, edition=ed, web_mode=True, slug=slug)
     (ed_dir / filename).write_text(html_doc, encoding="utf-8")
+
+    # Compact snapshot JSON so homepage openDailyPoster() can render a poster for any saved edition
+    snap_events = [
+        {
+            k: ev.get(k)
+            for k in (
+                "id", "category", "source", "source_en", "lang", "url", "count",
+                "title", "title_zh", "title_en", "snippet", "snippet_zh", "snippet_en",
+                "impact_zh", "impact_en",
+            )
+            if ev.get(k) is not None
+        }
+        for ev in (payload.get("events") or [])[:8]
+    ]
+    snapshot = {
+        "slug": slug,
+        "edition": ed,
+        "label": "晚报" if ed == "evening" else "早报",
+        "subtitle": "美股盘前前瞻" if ed == "evening" else "美股盘后复盘",
+        "date": date_str,
+        "generated_at": gen,
+        "feeds_ok": payload.get("feeds_ok"),
+        "feeds_total": payload.get("feeds_total"),
+        "daily_digest": dig,
+        "market_ticker": payload.get("market_ticker") or [],
+        "events": snap_events,
+    }
+    (ed_dir / json_filename).write_text(json.dumps(snapshot, ensure_ascii=False), encoding="utf-8")
 
     idx_path = ed_dir / "index.json"
     entries: list[dict] = []
@@ -488,6 +521,7 @@ def write_web_editions(app_dir: Path, payload: dict, *, edition: str = "auto", k
         "summary": summary[:160],
         "generated_at": gen,
         "file": filename,
+        "json_file": json_filename,
         "subject": subject,
     }
     entries = [x for x in entries if x.get("slug") != slug]
@@ -512,11 +546,14 @@ def write_web_editions(app_dir: Path, payload: dict, *, edition: str = "auto", k
             it = slots.get(key)
             if it:
                 cols.append(
-                    f'<a href="./{_esc(it["file"])}" style="display:block;flex:1;min-width:240px;padding:14px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;text-decoration:none;color:#0f172a;">'
+                    f'<div style="flex:1;min-width:240px;padding:14px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;color:#0f172a;display:flex;flex-direction:column;justify-content:space-between;">'
+                    f'<a href="./{_esc(it["file"])}" style="text-decoration:none;color:inherit;display:block;">'
                     f'<div style="font-size:12px;font-weight:800;color:#0284c7;">{icon} {name} · {sub}</div>'
                     f'<div style="font-size:15px;font-weight:800;margin:6px 0;line-height:1.4;">{_esc(it.get("headline") or "")}</div>'
-                    f'<div style="font-size:12.5px;color:#475569;line-height:1.55;">{_esc(it.get("summary") or "")}</div>'
-                    f'<div style="font-size:11px;color:#94a3b8;margin-top:8px;">生成于 {_esc(it.get("generated_at") or dt)}</div></a>'
+                    f'<div style="font-size:12.5px;color:#475569;line-height:1.55;">{_esc(it.get("summary") or "")}</div></a>'
+                    f'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:11.5px;">'
+                    f'<span style="color:#94a3b8;">生成于 {_esc(it.get("generated_at") or dt)}</span>'
+                    f'<a href="../index.html?poster={_esc(it["slug"])}" style="color:#0284c7;font-weight:700;text-decoration:none;">🖼 生成长图</a></div></div>'
                 )
             else:
                 cols.append(

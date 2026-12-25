@@ -83,6 +83,8 @@ class EmailDigestTests(unittest.TestCase):
             push_webhook.write_web_editions(app_dir, SAMPLE_PAYLOAD, edition="evening")
             self.assertTrue((app_dir / "editions" / "2026-12-25-morning.html").is_file())
             self.assertTrue((app_dir / "editions" / "2026-12-25-evening.html").is_file())
+            self.assertTrue((app_dir / "editions" / "2026-12-25-morning.json").is_file())
+            self.assertTrue((app_dir / "editions" / "2026-12-25-evening.json").is_file())
             idx = (app_dir / "editions" / "index.json").read_text(encoding="utf-8")
             self.assertIn("2026-12-25-morning", idx)
             self.assertIn("2026-12-25-evening", idx)
@@ -90,6 +92,9 @@ class EmailDigestTests(unittest.TestCase):
             self.assertIn("返回实时主站", html)
             self.assertIn("2026-12-25-morning.html", html)
             self.assertIn("2026-12-25-evening.html", html)
+            self.assertIn("?poster=2026-12-25-evening", html)
+            page = (app_dir / "editions" / "2026-12-25-evening.html").read_text(encoding="utf-8")
+            self.assertIn("?poster=2026-12-25-evening", page)
 
 
 if __name__ == "__main__":

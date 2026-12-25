@@ -3144,7 +3144,7 @@ function renderMustRead() {
   `;
   strip.querySelectorAll("[data-must-open]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.mustOpen, "brief")));
   const pBtn = document.getElementById("dailyPosterBtn");
-  if (pBtn) pBtn.addEventListener("click", openDailyPoster);
+  if (pBtn) pBtn.addEventListener("click", () => openDailyPoster());
 }
 
 const prevMktPrice = {};
@@ -5412,9 +5412,11 @@ function openShareCard(ev, d, sp, permalink) {
   document.getElementById("shareMask").classList.add("open");
 }
 
-function openDailyPoster() {
-  if (!D || !(D.events || []).length) { toast(tx("早报数据加载中...", "Loading brief data...")); return; }
-  sbPulse("share_preview", "daily_poster");
+function openDailyPoster(customData = null, editionMeta = null) {
+  const src = (customData && Array.isArray(customData.events)) ? customData : D;
+  const ed = (editionMeta && editionMeta.edition) ? editionMeta : null;
+  if (!src || !(src.events || []).length) { toast(tx("早报数据加载中...", "Loading brief data...")); return; }
+  sbPulse("share_preview", ed ? `edition_poster_${ed.edition}` : "daily_poster");
   const theme = document.documentElement.getAttribute("data-theme") || "yahoo";
   const fontPref = document.documentElement.getAttribute("data-font") || "hei";
   const isDark = theme === "dark";
@@ -5432,11 +5434,18 @@ function openDailyPoster() {
     : '"PingFang SC", "Inter", "Noto Sans SC", "Microsoft YaHei", sans-serif';
 
   const W = 1080, pad = 64, innerW = W - pad * 2;
-  const dig = editionDigest();
-  const top5 = (D.events || []).slice(0, 5);
+  const dig = customData ? (src.daily_digest || {}) : editionDigest();
+  const top5 = (src.events || []).slice(0, 5);
   const keySyms = ["^GSPC", "^IXIC", "^DJI", "NVDA", "GC=F", "BTC-USD"];
-  const mktMap = Object.fromEntries((D.market_ticker || []).map(x => [x.symbol, x]));
+  const mktMap = Object.fromEntries((src.market_ticker || []).map(x => [x.symbol, x]));
   const keyMkt = keySyms.map(s => mktMap[s]).filter(Boolean);
+  const isEveningEd = ed && ed.edition === "evening";
+  const edBrandZh = ed
+    ? (isEveningEd ? "信号晚报 · 美股盘前前瞻长图" : "信号早报 · 美股盘后复盘长图")
+    : "信号早报 · 每日精选长图";
+  const edBrandEn = ed
+    ? (isEveningEd ? "SIGNAL BRIEF · EVENING PRE-MARKET" : "SIGNAL BRIEF · MORNING RECAP")
+    : "SIGNAL BRIEF · DAILY BRIEFING";
 
   const tmp = document.createElement("canvas").getContext("2d");
   tmp.font = `800 36px ${fStack}`;
@@ -5472,11 +5481,11 @@ function openDailyPoster() {
   let y = 76;
   ctx.fillStyle = pal.brand;
   ctx.font = `800 26px ${fStack}`;
-  ctx.fillText(tx("信号早报 · 每日精选长图", "SIGNAL BRIEF · DAILY BRIEFING"), pad, y);
+  ctx.fillText(tx(edBrandZh, edBrandEn), pad, y);
   ctx.textAlign = "right";
   ctx.fillStyle = pal.muted;
   ctx.font = `600 22px "JetBrains Mono", monospace`;
-  ctx.fillText(`${D.date || ""}  ·  ${D.feeds_ok || 120}/${D.feeds_total || 120} ${tx("源", "SOURCES")}`, W - pad, y);
+  ctx.fillText(`${src.date || ""}  ·  ${src.feeds_ok || 98}/${src.feeds_total || 98} ${tx("源", "SOURCES")}`, W - pad, y);
   ctx.textAlign = "left";
   y += 22;
   ctx.fillStyle = pal.ink; ctx.fillRect(pad, y, innerW, 2.5);
@@ -5545,11 +5554,16 @@ function openDailyPoster() {
   });
 
   // Footer
-  const permalink = linkTo("./" + (isEn() ? "en/" : "") + "daily/" + D.date + ".html", "daily_poster");
+  const permalink = ed
+    ? linkTo(`./editions/${ed.slug}.html`, "edition_poster")
+    : linkTo("./" + (isEn() ? "en/" : "") + "daily/" + src.date + ".html", "daily_poster");
   const fy = H - 124;
   ctx.fillStyle = pal.ink; ctx.fillRect(pad, fy - 42, innerW, 2);
   ctx.fillStyle = pal.muted; ctx.font = `600 20px ${fStack}`;
-  ctx.fillText(tx("免登录免费阅读 · Apple Podcasts 搜索「信号早报」听双人播客", "Free · No Login · Live 45-Asset Markets & 7-Tool Remote MCP"), pad, fy);
+  const footNoteZh = ed
+    ? "每日 08:00 早报（美股盘后复盘）· 20:00 晚报（美股盘前前瞻）"
+    : "免登录免费阅读 · Apple Podcasts 搜索「信号早报」听双人播客";
+  ctx.fillText(tx(footNoteZh, "Free · No Login · Live US Markets & Twice-Daily Briefs"), pad, fy);
   ctx.textAlign = "right";
   ctx.fillStyle = pal.brand; ctx.font = `800 22px "JetBrains Mono", monospace`;
   ctx.textAlign = "left";
@@ -5558,14 +5572,33 @@ function openDailyPoster() {
   ctx.textAlign = "left";
 
   const dataUrl = cv.toDataURL("image/png");
+  const edNameZh = ed ? (isEveningEd ? "信号晚报" : "信号早报") : "信号早报";
   const textLines = [
-    tx(`【信号早报 ${D.date || ""}】${hlText}`, `Signal Brief · ${D.date || ""} — ${hlText}`),
+    tx(`【${edNameZh} ${src.date || ""}】${hlText}`, `Signal Brief · ${src.date || ""} — ${hlText}`),
     ...top5.map((ev, i) => `${i + 1}. ${dispEv(ev).title}${!isEn() && storyImpact(ev) ? `（${storyImpact(ev)}）` : ""}`),
-    tx(`阅读本期早报 ${permalink}`, `Read this edition: ${permalink}`),
+    tx(`阅读本期${ed ? ed.label : "早报"} ${permalink}`, `Read this edition: ${permalink}`),
   ];
-  lastShareCard = { type: "daily", dataUrl, text: textLines.join("\n"), url: permalink, filename: tx(`信号早报-${D.date || "daily"}-长图.png`, `signal-brief-${D.date || "daily"}.png`) };
+  lastShareCard = {
+    type: ed ? `edition_${ed.edition}` : "daily",
+    dataUrl,
+    text: textLines.join("\n"),
+    url: permalink,
+    filename: tx(`${edNameZh}-${src.date || "daily"}-长图.png`, `signal-brief-${ed ? ed.slug : (src.date || "daily")}.png`),
+  };
   document.getElementById("shareImg").src = dataUrl;
   document.getElementById("shareMask").classList.add("open");
+}
+
+async function openEditionPoster(slug) {
+  if (!/^\d{4}-\d{2}-\d{2}-(morning|evening)$/.test(String(slug || ""))) return;
+  try {
+    const resp = await fetch(`${DATA_BASE}/editions/${slug}.json`, { cache: "no-store" });
+    if (!resp.ok) { toast(tx("本期早晚报快照加载失败", "Failed to load edition snapshot")); return; }
+    const snap = await resp.json();
+    openDailyPoster(snap, snap);
+  } catch {
+    toast(tx("生成早晚报长图失败", "Could not generate edition poster"));
+  }
 }
 
 function closeShareCard() {
@@ -6112,17 +6145,29 @@ document.getElementById("briefInp").addEventListener("keydown", e => { if (e.key
       picks.sort((a, b) => String(b.generated_at || "").localeCompare(String(a.generated_at || "")));
       box.innerHTML = picks.map(it => {
         const icon = it.edition === "evening" ? "🌙" : "☀️";
-        return `<a href="${DATA_BASE}/editions/${esc(it.file)}" style="display:block;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--surface);text-decoration:none;color:var(--ink);">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted);margin-bottom:4px;">
+        return `<div style="padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--surface);color:var(--ink);">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted);margin-bottom:4px;gap:6px;">
             <strong style="color:var(--brand);">${icon} ${esc(it.label)} · ${esc(it.subtitle || "")}</strong>
             <span class="mono">${esc(it.date)}</span>
           </div>
-          <div style="font-size:13.5px;font-weight:700;line-height:1.4;">${esc(it.headline || "")}</div>
-        </a>`;
+          <a href="${DATA_BASE}/editions/${esc(it.file)}" style="display:block;font-size:13.5px;font-weight:700;line-height:1.4;text-decoration:none;color:var(--ink);">${esc(it.headline || "")}</a>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:6px;border-top:1px dashed var(--rule);font-size:11.5px;">
+            <a href="${DATA_BASE}/editions/${esc(it.file)}" style="color:var(--muted);text-decoration:none;">阅读全文 ↗</a>
+            <button type="button" data-ed-poster="${esc(it.slug)}" style="border:none;background:none;padding:0;color:var(--brand);font-weight:700;cursor:pointer;font-size:11.5px;">🖼 生成长图</button>
+          </div>
+        </div>`;
       }).join("");
+      box.querySelectorAll("[data-ed-poster]").forEach(btn => {
+        btn.addEventListener("click", () => openEditionPoster(btn.dataset.edPoster));
+      });
       card.style.display = "block";
     })
     .catch(() => {});
+
+  const requestedPoster = new URLSearchParams(location.search).get("poster");
+  if (requestedPoster && /^\d{4}-\d{2}-\d{2}-(morning|evening)$/.test(requestedPoster)) {
+    window.addEventListener("load", () => openEditionPoster(requestedPoster), { once: true });
+  }
 
 // Smooth jump to subscribe card (works nicely even inside scrollable sidebar)
 document.getElementById("subJumpBtn").addEventListener("click", e => {
