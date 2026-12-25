@@ -627,12 +627,6 @@ _OFFICIAL_MACRO_CALENDAR: list[tuple[str, str, str, str, list[str], list[str]]] 
 ]
 
 
-def _month_end_iso(year: int, month: int) -> str:
-    import calendar as _cal_mod
-    last_day = _cal_mod.monthrange(year, month)[1]
-    return f"{year:04d}-{month:02d}-{last_day:02d}"
-
-
 def merge_structured_calendar(today_iso: str, news_cal: list[dict] | None) -> list[dict]:
     """Merge verified upcoming official global macro dates with fresh news-extracted catalysts."""
     try:
@@ -640,25 +634,9 @@ def merge_structured_calendar(today_iso: str, news_cal: list[dict] | None) -> li
     except Exception:
         today_dt = datetime.now().date()
 
-    # Build evergreen monthly China NBS Official PMI for current & next month (published month-end)
-    dynamic_macro = list(_OFFICIAL_MACRO_CALENDAR)
-    for offset in (0, 1):
-        m = today_dt.month + offset
-        y = today_dt.year + (m - 1) // 12
-        m = ((m - 1) % 12) + 1
-        pmi_iso = _month_end_iso(y, m)
-        dynamic_macro.append((
-            pmi_iso,
-            "宏观",
-            f"中国 {m} 月官方制造业 PMI（统计局）",
-            "检验 A 股、港股与人民币汇率基本面景气度（北京 09:30）",
-            ["000001.SS", "^HSI", "CNH=X"],
-            ["A股", "港股", "人民币", "中国"],
-        ))
-
     macro_items: list[dict] = []
     seen_macro: set[str] = set()
-    for iso_d, tag, title, impact, syms, kws in dynamic_macro:
+    for iso_d, tag, title, impact, syms, kws in _OFFICIAL_MACRO_CALENDAR:
         try:
             ev_dt = datetime.strptime(iso_d, "%Y-%m-%d").date()
         except Exception:
