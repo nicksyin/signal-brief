@@ -96,16 +96,16 @@ test("a self-hosted build with a single topic disables empty presets", async () 
 });
 
 test("shared presets restore public selections and exclude private input", async () => {
-  const {nodes, download} = loadBuilder(null, "?lang=en&preset=nba&token=private");
+  const {nodes, download} = loadBuilder(null, "?lang=en&preset=research&token=private");
   const config = await download();
-  assert.ok(config.feeds.length && config.feeds.every(f => /NBA/i.test(f.name)));
+  assert.ok(config.feeds.length && config.feeds.every(f => /arXiv|HuggingFace|MIT News Research|OpenAI News/i.test(f.name)));
   nodes.boost.value = "private phrase";
   nodes.boost.oninput();
   await nodes.sharePreset.onclick();
   const url = new URL(nodes.copied);
   assert.equal(url.pathname, "/my-brief/builder/");
   assert.equal(url.hash, "");
-  assert.deepEqual(Object.fromEntries(url.searchParams), {lang:"en", preset:"nba", utm_source:"builder_share"});
+  assert.deepEqual(Object.fromEntries(url.searchParams), {lang:"en", preset:"research", utm_source:"builder_share"});
   nodes.download.onclick();
   assert.equal(nodes.support.hidden, false);
   nodes.none.onclick();
